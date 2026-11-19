@@ -1,0 +1,74 @@
+export const UNIDADES = ['kg', 'ton', 'caja', 'arpilla', 'pieza'] as const;
+export type Unidad = (typeof UNIDADES)[number];
+
+export const UNIDAD_ETIQUETA: Record<Unidad, string> = {
+  kg: 'Kilogramos',
+  ton: 'Toneladas',
+  caja: 'Cajas',
+  arpilla: 'Arpillas',
+  pieza: 'Piezas',
+};
+
+export const ROLES = ['administrador', 'encargado', 'trabajador', 'consulta'] as const;
+export type Rol = (typeof ROLES)[number];
+
+export const ROL_ETIQUETA: Record<Rol, string> = {
+  administrador: 'Administrador',
+  encargado: 'Encargado',
+  trabajador: 'Trabajador',
+  consulta: 'Consulta',
+};
+
+export const ESTADOS_LOTE = [
+  'recien_cosechado',
+  'en_almacenamiento',
+  'en_revision',
+  'disponible',
+  'parcialmente_distribuido',
+  'distribuido',
+  'retenido',
+  'dado_de_baja',
+] as const;
+export type EstadoLote = (typeof ESTADOS_LOTE)[number];
+
+export const ESTADO_LOTE_ETIQUETA: Record<EstadoLote, string> = {
+  recien_cosechado: 'Recién cosechado',
+  en_almacenamiento: 'En almacenamiento',
+  en_revision: 'En revisión',
+  disponible: 'Disponible',
+  parcialmente_distribuido: 'Parcialmente distribuido',
+  distribuido: 'Distribuido',
+  retenido: 'Retenido',
+  dado_de_baja: 'Dado de baja',
+};
+
+/** Estados que el usuario puede asignar manualmente. Los de distribución los calcula el sistema. */
+export const ESTADOS_LOTE_MANUALES: readonly EstadoLote[] = [
+  'en_almacenamiento',
+  'en_revision',
+  'disponible',
+  'retenido',
+  'dado_de_baja',
+];
+
+export const TIPOS_MOVIMIENTO = ['entrada', 'salida', 'transferencia', 'merma', 'ajuste'] as const;
+export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
+
+export const MOTIVOS_MERMA = [
+  'producto_danado',
+  'descomposicion',
+  'almacenamiento',
+  'transporte',
+  'calidad',
+  'otro',
+] as const;
+export type MotivoMerma = (typeof MOTIVOS_MERMA)[number];
+
+export const MOTIVO_MERMA_ETIQUETA: Record<MotivoMerma, string> = {
+  producto_danado: 'Producto dañado',
+  descomposicion: 'Descomposición',
+  almacenamiento: 'Problemas de almacenamiento',
+  transporte: 'Daño durante transporte',
+  calidad: 'Descartado por calidad',
+  otro: 'Otros',
+};
