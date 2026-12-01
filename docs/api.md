@@ -62,6 +62,24 @@ Listados paginados: `?page=1&pageSize=20` → `{data, total, page, pageSize}`.
 | GET/POST | `/mermas` | mermas | Historial con filtros / registrar (descuenta inventario) |
 | GET | `/mermas/resumen?agrupar=…` | mermas:ver | Pérdidas por `productor`, `cultivo`, `lote`, `bodega`, `periodo` o `motivo`, separadas por unidad |
 
+| GET/POST | `/jornaleros` | jornaleros | Listar (`q`, `activo`) / crear |
+| GET/PATCH | `/jornaleros/:id` | jornaleros | Detalle con resumen de jornadas y pagos / editar |
+| PATCH | `/jornaleros/:id/estado` | jornaleros:editar | `{activo}` |
+| GET | `/actividades` | jornadas:ver | Actividades con tarifas vigentes |
+| POST/PATCH | `/actividades`, `/actividades/:id` | pagos:editar | `{nombre, tipoPago: jornada\|destajo, unidadTrabajo}` |
+| GET | `/tarifas?actividadId` | jornadas:ver | Historial de tarifas |
+| GET | `/tarifas/vigente?actividadId&cultivoId&fecha` | jornadas:ver | Tarifa que se aplicaría |
+| POST | `/tarifas` | pagos:editar | `{actividadId, cultivoId?, monto, vigenteDesde}`; cierra la anterior |
+| GET | `/jornadas?jornaleroId&actividadId&estado&desde&hasta` | jornadas:ver | Listado + `resumen {jornadas, importe}` |
+| POST | `/jornadas` | jornadas:crear | `{jornaleroId, fecha, actividadId, cultivoId?, horaInicio?, horaFin?, cantidadTrabajo?, observaciones?, clientId?}` |
+| POST | `/jornadas/:id/anular` | jornadas:editar | `{motivo}` (sólo pendientes) |
+| GET | `/pagos/pendientes?hasta` | pagos:ver | Importe pendiente por jornalero |
+| GET/POST | `/pagos` | pagos | Historial / registrar `{jornaleroId, jornadaIds[], metodo, fechaPago, notas?}` |
+| GET | `/pagos/:id` | pagos:ver | Comprobante con detalle de jornadas |
+| POST | `/pagos/:id/anular` | pagos:editar | `{motivo}`; las jornadas vuelven a pendientes |
+
+Errores de personal: `409 SIN_TARIFA`, `409 TARIFA_SOLAPADA`, `409 JORNADA_NO_PENDIENTE`, `409 PAGO_ANULADO`.
+
 Errores de negocio de inventario: `409 EXISTENCIA_INSUFICIENTE` (incluye `details.disponible`) y
 `409 LOTE_NO_DISPONIBLE` (lote retenido, en revisión, distribuido o dado de baja según la operación).
 

@@ -1,5 +1,15 @@
 import { z } from 'zod';
-import { ESTADOS_LOTE_MANUALES, MOTIVOS_MERMA, RESULTADOS_CALIDAD, ROLES, TIPOS_MOVIMIENTO, UNIDADES } from './catalogos';
+import {
+  ESTADOS_JORNADA,
+  ESTADOS_LOTE_MANUALES,
+  METODOS_PAGO,
+  MOTIVOS_MERMA,
+  RESULTADOS_CALIDAD,
+  ROLES,
+  TIPOS_MOVIMIENTO,
+  TIPOS_PAGO,
+  UNIDADES,
+} from './catalogos';
 
 // ───────────── Utilidades ─────────────
 /** Texto opcional: cadena vacía se convierte en null (para limpiar el campo). */
@@ -327,3 +337,111 @@ export type AjusteInput = z.infer<typeof ajusteSchema>;
 export type NivelMinimoInput = z.infer<typeof nivelMinimoSchema>;
 export type RevisionInput = z.infer<typeof revisionSchema>;
 export type MermaInput = z.infer<typeof mermaSchema>;
+
+// ───────────── Personal y pagos (fase 5) ─────────────
+export const jornaleroSchema = z.object({
+  nombre: texto(120, 'El nombre'),
+  apellidos: textoOpcional(160),
+  curp,
+  telefono,
+  direccion: textoOpcional(300),
+  comunidad: textoOpcional(120),
+  notas: textoOpcional(1000),
+});
+export const jornaleroEditarSchema = jornaleroSchema.partial();
+
+export const jornalerosFiltroSchema = paginacionSchema.extend({
+  q: z.string().trim().max(100).optional(),
+  activo: booleanoQuery,
+});
+
+export const actividadSchema = z
+  .object({
+    nombre: texto(100, 'El nombre'),
+    tipoPago: z.enum(TIPOS_PAGO, { error: 'Seleccione cómo se paga' }),
+    unidadTrabajo: textoOpcional(30),
+  })
+  .refine((a) => a.tipoPago === 'jornada' || !!a.unidadTrabajo, {
+    message: 'Indique la unidad de trabajo (caja, kg, surco…) para pagos a destajo',
+    path: ['unidadTrabajo'],
+  });
+export const actividadEditarSchema = z.object({
+  nombre: texto(100, 'El nombre').optional(),
+  unidadTrabajo: textoOpcional(30).optional(),
+  activo: z.boolean().optional(),
+});
+
+const dinero = z
+  .number({ error: 'Monto inválido' })
+  .positive('El monto debe ser mayor a cero')
+  .max(9_999_999_999, 'Monto demasiado grande')
+  .refine((n) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6, 'Máximo dos decimales');
+
+export const tarifaSchema = z.object({
+  actividadId: uuid,
+  /** null = tarifa general para cualquier cultivo. */
+  cultivoId: uuid.nullish(),
+  monto: dinero,
+  vigenteDesde: fechaISO,
+});
+
+export const tarifaVigenteSchema = z.object({
+  actividadId: uuid,
+  cultivoId: uuid.optional(),
+  fecha: fechaISO,
+});
+
+const hora = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida (HH:MM)')
+  .nullish()
+  .or(z.literal(''))
+  .transform((v) => (v ? v : null));
+
+export const jornadaSchema = z
+  .object({
+    clientId: uuid.optional(),
+    jornaleroId: uuid,
+    fecha: fechaEvento,
+    horaInicio: hora,
+    horaFin: hora,
+    actividadId: uuid,
+    cultivoId: uuid.nullish(),
+    cantidadTrabajo: cantidad.nullish(),
+    observaciones: textoOpcional(1000),
+  })
+  .refine((j) => !j.horaInicio || !j.horaFin || j.horaFin > j.horaInicio, {
+    message: 'La hora de fin debe ser posterior a la de inicio',
+    path: ['horaFin'],
+  });
+
+export const jornadasFiltroSchema = paginacionSchema.extend({
+  jornaleroId: uuid.optional(),
+  actividadId: uuid.optional(),
+  estado: z.enum(ESTADOS_JORNADA).optional(),
+  desde: fechaISO.optional(),
+  hasta: fechaISO.optional(),
+});
+
+export const anularSchema = z.object({ motivo: texto(500, 'El motivo') });
+
+export const pagoSchema = z.object({
+  jornaleroId: uuid,
+  jornadaIds: z.array(uuid).min(1, 'Seleccione al menos una jornada').max(500),
+  metodo: z.enum(METODOS_PAGO, { error: 'Seleccione el método de pago' }),
+  fechaPago: fechaEvento,
+  notas: textoOpcional(500),
+});
+
+export const pagosFiltroSchema = paginacionSchema.extend({
+  jornaleroId: uuid.optional(),
+  estado: z.enum(['registrado', 'anulado']).optional(),
+  desde: fechaISO.optional(),
+  hasta: fechaISO.optional(),
+});
+
+export type JornaleroInput = z.infer<typeof jornaleroSchema>;
+export type ActividadInput = z.infer<typeof actividadSchema>;
+export type TarifaInput = z.infer<typeof tarifaSchema>;
+export type JornadaInput = z.infer<typeof jornadaSchema>;
+export type PagoInput = z.infer<typeof pagoSchema>;

@@ -60,6 +60,7 @@ export const PERMISOS: Matriz = {
     lotes: VER,
     inventario: VER,
     calidad: VER,
+    jornaleros: VER,
     jornadas: REGISTRAR,
   },
   consulta: {

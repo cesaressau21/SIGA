@@ -4,6 +4,8 @@ import type { AppContext } from '../lib/context';
 import { hashPassword } from '../modules/auth/service';
 import * as cosechas from '../modules/cosechas/service';
 import * as productores from '../modules/productores/service';
+import * as jornadas from '../modules/personal/jornadas';
+import * as pagos from '../modules/personal/pagos';
 import type { Database } from './client';
 
 /** Crea (o actualiza la contraseña de) un usuario. */
@@ -40,7 +42,8 @@ export async function seedDemo(db: Database, env: Env, demoPassword: string) {
   await upsertUsuario(ctx, { nombre: 'Encargado Demo', email: 'encargado@siga.local', password: demoPassword, rol: 'encargado' });
   await upsertUsuario(ctx, { nombre: 'Trabajador Demo', email: 'trabajador@siga.local', password: demoPassword, rol: 'trabajador' });
   await upsertUsuario(ctx, { nombre: 'Consulta Demo', email: 'consulta@siga.local', password: demoPassword, rol: 'consulta' });
-  if (ya[0]!.n > 0) return { usuarios: 4, productores: 0, cosechas: 0, omitido: true };
+  const personal = await seedPersonal(ctx, adminId);
+  if (ya[0]!.n > 0) return { usuarios: 4, productores: 0, cosechas: 0, jornadas: personal, omitido: true };
 
   const bodegas: string[] = [];
   for (const b of [
@@ -111,5 +114,92 @@ export async function seedDemo(db: Database, env: Env, demoPassword: string) {
       n++;
     }
   }
-  return { usuarios: 4, productores: prodIds.length, cosechas: n, omitido: false };
+  return { usuarios: 4, productores: prodIds.length, cosechas: n, jornadas: personal, omitido: false };
+}
+
+const JORNALEROS = [
+  { nombre: 'Miguel', apellidos: 'Gómez Reyes', comunidad: 'El Mirador', telefono: '3225550101' },
+  { nombre: 'Lucía', apellidos: 'Vargas Ortiz', comunidad: 'Las Palmas', telefono: '3225550102' },
+  { nombre: 'Ramón', apellidos: 'Castillo Mendoza', comunidad: 'San Isidro', telefono: '3225550103' },
+  { nombre: 'Elena', apellidos: 'Morales Jiménez', comunidad: 'El Mirador', telefono: '3225550104' },
+  { nombre: 'Andrés', apellidos: 'Navarro Silva', comunidad: 'Las Palmas', telefono: '3225550105' },
+];
+
+/** Tarifas, jornaleros, jornadas de las últimas 4 semanas y un pago de ejemplo (sólo demo). */
+async function seedPersonal(ctx: AppContext, adminId: string): Promise<number> {
+  const { db } = ctx;
+  const { rows: ya } = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM jornaleros');
+  if (ya[0]!.n > 0) return 0;
+
+  const desde = new Date();
+  desde.setMonth(desde.getMonth() - 6);
+  const vigente = desde.toISOString().slice(0, 10);
+  const MONTOS: Record<string, number> = {
+    'Jornada general': 350,
+    'Limpieza y deshierbe': 320,
+    'Corte de mango': 18,
+    'Corte de chile': 4.5,
+    'Corte de jitomate': 15,
+    Empaque: 6,
+  };
+  const { rows: acts } = await db.query<{ id: string; nombre: string; tipo_pago: string }>(
+    'SELECT id, nombre, tipo_pago FROM actividades ORDER BY nombre',
+  );
+  for (const a of acts) {
+    await db.query('INSERT INTO tarifas (actividad_id, monto, vigente_desde, creado_por) VALUES ($1, $2, $3, $4)', [
+      a.id,
+      MONTOS[a.nombre] ?? 300,
+      vigente,
+      adminId,
+    ]);
+  }
+
+  const ids: string[] = [];
+  for (const j of JORNALEROS) {
+    const { rows } = await db.query<{ id: string }>(
+      'INSERT INTO jornaleros (nombre, apellidos, comunidad, telefono) VALUES ($1, $2, $3, $4) RETURNING id',
+      [j.nombre, j.apellidos, j.comunidad, j.telefono],
+    );
+    ids.push(rows[0]!.id);
+  }
+
+  let n = 0;
+  const hoy = new Date();
+  for (let d = 27; d >= 1; d--) {
+    const fecha = new Date(hoy.getTime() - d * 86_400_000);
+    if (fecha.getDay() === 0) continue; // domingo
+    for (const [i, jornaleroId] of ids.entries()) {
+      if ((d + i) % 4 === 0) continue;
+      const a = acts[(d + i) % acts.length]!;
+      await jornadas.registrar(
+        ctx,
+        {
+          jornaleroId,
+          fecha: fecha.toISOString().slice(0, 10),
+          horaInicio: '07:00',
+          horaFin: '15:00',
+          actividadId: a.id,
+          cultivoId: null,
+          cantidadTrabajo: a.tipo_pago === 'destajo' ? 40 + ((d * 7 + i * 13) % 60) : null,
+          observaciones: null,
+        },
+        adminId,
+      );
+      n++;
+    }
+  }
+
+  // Pago de ejemplo: las jornadas de la primera quincena del primer jornalero.
+  const { rows: pend } = await db.query<{ id: string }>(
+    `SELECT id FROM jornadas WHERE jornalero_id = $1 AND estado = 'pendiente' AND fecha < current_date - 14`,
+    [ids[0]],
+  );
+  if (pend.length) {
+    await pagos.registrar(
+      ctx,
+      { jornaleroId: ids[0]!, jornadaIds: pend.map((p) => p.id), metodo: 'efectivo', fechaPago: hoy.toISOString().slice(0, 10), notas: 'Pago de ejemplo' },
+      adminId,
+    );
+  }
+  return n;
 }

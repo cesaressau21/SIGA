@@ -1,4 +1,4 @@
-import type { EstadoLote, Rol, TipoMovimiento, Unidad } from './catalogos';
+import type { EstadoJornada, EstadoLote, MetodoPago, Rol, TipoMovimiento, TipoPago, Unidad } from './catalogos';
 
 export interface Paginado<T> {
   data: T[];
@@ -224,4 +224,102 @@ export interface MermaResumen {
   unidad: Unidad;
   cantidad: number;
   registros: number;
+}
+
+// ───────────── Fase 5 ─────────────
+export interface Jornalero {
+  id: string;
+  codigo: string;
+  nombre: string;
+  apellidos: string | null;
+  curp: string | null;
+  telefono: string | null;
+  direccion: string | null;
+  comunidad: string | null;
+  notas: string | null;
+  activo: boolean;
+  createdAt: string;
+}
+
+export interface JornaleroDetalle extends Jornalero {
+  resumen: {
+    jornadas: number;
+    ultimaJornada: string | null;
+    pendientes: number;
+    importePendiente: number;
+    importePagado: number;
+  };
+}
+
+export interface Tarifa {
+  id: string;
+  actividadId: string;
+  cultivo: CultivoRef | null;
+  monto: number;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
+  creadoPor: string;
+}
+
+export interface Actividad {
+  id: string;
+  nombre: string;
+  tipoPago: TipoPago;
+  unidadTrabajo: string | null;
+  activo: boolean;
+  /** Tarifas vigentes hoy (general y por cultivo). */
+  tarifasVigentes: Tarifa[];
+}
+
+export interface Jornada {
+  id: string;
+  fecha: string;
+  horaInicio: string | null;
+  horaFin: string | null;
+  jornalero: { id: string; codigo: string; nombre: string };
+  actividad: { id: string; nombre: string; tipoPago: TipoPago; unidadTrabajo: string | null };
+  cultivo: CultivoRef | null;
+  cantidadTrabajo: number | null;
+  tarifaAplicada: number;
+  importe: number;
+  estado: EstadoJornada;
+  observaciones: string | null;
+  motivoAnulacion: string | null;
+  registradoPor: string;
+  posibleDuplicado: boolean;
+  pago: { id: string; folio: string } | null;
+  createdAt: string;
+}
+
+export interface JornadasPaginado extends Paginado<Jornada> {
+  resumen: { jornadas: number; importe: number };
+}
+
+export interface PagoPendiente {
+  jornalero: { id: string; codigo: string; nombre: string };
+  jornadas: number;
+  importe: number;
+  desde: string;
+  hasta: string;
+}
+
+export interface Pago {
+  id: string;
+  folio: string;
+  jornalero: { id: string; codigo: string; nombre: string };
+  periodoInicio: string;
+  periodoFin: string;
+  total: number;
+  metodo: MetodoPago;
+  fechaPago: string;
+  estado: 'registrado' | 'anulado';
+  motivoAnulacion: string | null;
+  notas: string | null;
+  registradoPor: string;
+  jornadas: number;
+  createdAt: string;
+}
+
+export interface PagoDetalle extends Pago {
+  detalle: Jornada[];
 }

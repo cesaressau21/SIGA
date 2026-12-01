@@ -1,4 +1,4 @@
-import type { Bodega, Cultivo, Paginado, Productor } from '@siga/shared';
+import type { Actividad, Bodega, Cultivo, Jornalero, Paginado, Productor } from '@siga/shared';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 
@@ -26,3 +26,17 @@ export const useProductoresOpciones = () =>
 
 export const nombreCompleto = (p: { nombre: string; apellidos?: string | null }) =>
   [p.nombre, p.apellidos].filter(Boolean).join(' ');
+
+export const useJornalerosOpciones = () =>
+  useQuery({
+    queryKey: ['jornaleros', 'opciones'],
+    queryFn: () => api.get<Paginado<Jornalero>>('/jornaleros', { activo: true, pageSize: 100 }),
+    select: (r) => r.data,
+    staleTime: 60_000,
+  });
+
+export const useActividades = (soloActivas = false) =>
+  useQuery({
+    queryKey: ['actividades', soloActivas],
+    queryFn: () => api.get<Actividad[]>('/actividades', soloActivas ? { activo: true } : undefined),
+  });

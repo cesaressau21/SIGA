@@ -4,17 +4,17 @@ Leyenda: ✅ terminado y verificado · 🟡 parcial · ⬜ pendiente
 
 ## Estado actual (2026-11-30)
 
-**Fases 1 a 4 terminadas.** Además de lo anterior, ya funcionan las salidas, transferencias y
-ajustes de inventario, los niveles mínimos con alertas, el control de calidad, las mermas con sus
-reportes y la lectura de QR con la cámara. 44 pruebas automatizadas pasan (`npm test`) sobre
+**Fases 1 a 5 terminadas.** Funcionan productores, cosechas, lotes con QR, trazabilidad,
+inventario completo (salidas, transferencias, ajustes, mínimos), calidad, mermas y, desde la
+fase 5, jornaleros, actividades con tarifas versionadas, jornadas con cálculo de importe y pagos
+(sin pagos duplicados, con anulación). 59 pruebas automatizadas pasan (`npm test`) sobre
 PostgreSQL embebido (PGlite) con todas las migraciones.
 
 **Pendiente de verificar:** el entorno Docker (`docker compose up`) no se ha podido probar en la
 máquina de desarrollo porque no tiene Docker instalado. La lectura de QR con cámara se probó sólo
 a nivel de compilación: falta probarla con una cámara real (requiere HTTPS o localhost).
 
-**Siguiente paso:** Fase 5 — jornaleros, actividades y tarifas, jornadas y pagos. El esquema de BD
-ya existe (migración 003).
+**Siguiente paso:** Fase 6 — reportes con filtros y exportación a PDF y Excel.
 
 ---
 
@@ -62,13 +62,14 @@ ya existe (migración 003).
 - 🟡 Lector de QR con cámara (detector nativo del navegador o jsQR): compila y se integra, **sin probar con cámara real**
 - ✅ Pruebas: salidas (incluidas concurrentes), transferencias, ajustes, mínimos, mermas, calidad, permisos
 
-## Fase 5 — Gestión de trabajadores ⬜
+## Fase 5 — Gestión de trabajadores ✅
 
-- ⬜ Jornaleros: CRUD, activación, historial laboral
-- ⬜ Actividades y tarifas versionadas (jornada / destajo)
-- ⬜ Jornadas: registro con cálculo de importe y copia de tarifa; consulta por trabajador y periodo
-- ⬜ Pagos: cálculo de pendientes, registro con detalle (índice único evita pagar dos veces una jornada), anulación con motivo
-- ⬜ Pruebas: cálculo de pagos, pagos duplicados, anulación
+- ✅ Jornaleros: alta, edición, activación, historial laboral, resumen de pendiente y pagado
+- ✅ Actividades (por jornada o a destajo) y tarifas versionadas: nunca se sobrescriben, se cierra la vigencia anterior; tarifa por cultivo con prioridad sobre la general
+- ✅ Jornadas: importe calculado en la BD con la tarifa vigente en la fecha (redondeo a centavos), copia de la tarifa aplicada, vista previa del importe en el formulario, aviso de posibles duplicados, anulación con motivo, idempotencia por `clientId`
+- ✅ Pagos: pendientes por jornalero, selección de jornadas, comprobante imprimible con firmas; una jornada sólo puede estar en un pago vigente (bloqueo + índice único parcial); anulación que devuelve las jornadas a pendientes. Sin operaciones bancarias
+- ✅ Migración 005: motivo de anulación de jornadas, una sola tarifa abierta por actividad y cultivo
+- ✅ Pruebas: cálculo de importes, versionado de tarifas, pagos simultáneos, pagos cruzados, anulaciones, permisos
 
 ## Fase 6 — Reportes ⬜
 

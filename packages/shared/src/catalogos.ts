@@ -102,3 +102,21 @@ export const TIPO_MOVIMIENTO_ETIQUETA: Record<TipoMovimiento, string> = {
   merma: 'Merma',
   ajuste: 'Ajuste',
 };
+
+export const TIPOS_PAGO = ['jornada', 'destajo'] as const;
+export type TipoPago = (typeof TIPOS_PAGO)[number];
+export const TIPO_PAGO_ETIQUETA: Record<TipoPago, string> = {
+  jornada: 'Por jornada',
+  destajo: 'A destajo (por cantidad)',
+};
+
+export const METODOS_PAGO = ['efectivo', 'transferencia', 'otro'] as const;
+export type MetodoPago = (typeof METODOS_PAGO)[number];
+export const METODO_PAGO_ETIQUETA: Record<MetodoPago, string> = {
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  otro: 'Otro',
+};
+
+export const ESTADOS_JORNADA = ['pendiente', 'pagada', 'anulada'] as const;
+export type EstadoJornada = (typeof ESTADOS_JORNADA)[number];

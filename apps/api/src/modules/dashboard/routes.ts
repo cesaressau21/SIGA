@@ -14,6 +14,11 @@ const ENTIDAD: Record<string, string> = {
   inventario: 'lote',
   mermas: 'merma del lote',
   calidad: 'inspección del lote',
+  jornaleros: 'jornalero',
+  jornadas: 'jornada',
+  pagos: 'pago',
+  tarifas: 'tarifa',
+  actividades: 'actividad',
 };
 const ACCION: Record<string, string> = {
   crear: 'Registro de',
@@ -26,6 +31,7 @@ const ACCION: Record<string, string> = {
   ajuste: 'Ajuste de inventario de',
   inspeccion: 'Registro de',
   nivel_minimo: 'Nivel mínimo de',
+  anular: 'Anulación de',
 };
 
 /** Filtro común sobre la tabla `cosechas` (alias co). */

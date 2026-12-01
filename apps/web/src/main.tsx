@@ -28,6 +28,11 @@ const UsuariosPage = page(() => import('./pages/Usuarios'), 'UsuariosPage');
 const InventarioPage = page(() => import('./pages/Inventario'), 'InventarioPage');
 const CalidadPage = page(() => import('./pages/Calidad'), 'CalidadPage');
 const MermasPage = page(() => import('./pages/Mermas'), 'MermasPage');
+const JornalerosPage = page(() => import('./pages/Jornaleros'), 'JornalerosPage');
+const JornaleroDetallePage = page(() => import('./pages/JornaleroDetalle'), 'JornaleroDetallePage');
+const JornadasPage = page(() => import('./pages/Jornadas'), 'JornadasPage');
+const PagosPage = page(() => import('./pages/Pagos'), 'PagosPage');
+const TarifasPage = page(() => import('./pages/Tarifas'), 'TarifasPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -70,6 +75,11 @@ function App() {
         <Route path="inventario" element={<Permiso modulo="inventario"><InventarioPage /></Permiso>} />
         <Route path="calidad" element={<Permiso modulo="calidad"><CalidadPage /></Permiso>} />
         <Route path="mermas" element={<Permiso modulo="mermas"><MermasPage /></Permiso>} />
+        <Route path="jornaleros" element={<Permiso modulo="jornaleros"><JornalerosPage /></Permiso>} />
+        <Route path="jornaleros/:id" element={<Permiso modulo="jornaleros"><JornaleroDetallePage /></Permiso>} />
+        <Route path="jornadas" element={<Permiso modulo="jornadas"><JornadasPage /></Permiso>} />
+        <Route path="pagos" element={<Permiso modulo="pagos"><PagosPage /></Permiso>} />
+        <Route path="tarifas" element={<Permiso modulo="jornadas"><TarifasPage /></Permiso>} />
         <Route path="cultivos" element={<Permiso modulo="cultivos"><CultivosPage /></Permiso>} />
         <Route path="bodegas" element={<Permiso modulo="bodegas"><BodegasPage /></Permiso>} />
         <Route path="usuarios" element={<Permiso modulo="usuarios"><UsuariosPage /></Permiso>} />

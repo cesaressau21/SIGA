@@ -23,7 +23,11 @@ async function main() {
       const pwd = process.env.DEMO_PASSWORD;
       if (!pwd) throw new Error('Defina DEMO_PASSWORD en apps/api/.env');
       const r = await seedDemo(db, env, pwd);
-      console.log(r.omitido ? 'Usuarios demo actualizados; ya existían datos, no se duplicaron.' : `Demo creada: ${JSON.stringify(r)}`);
+      console.log(
+        r.omitido
+          ? `Usuarios demo actualizados; ya existían productores y cosechas. Jornadas demo nuevas: ${r.jornadas}.`
+          : `Demo creada: ${JSON.stringify(r)}`,
+      );
     } else if (cmd === 'create-admin') {
       const { ADMIN_EMAIL: email, ADMIN_PASSWORD: password, ADMIN_NOMBRE: nombre = 'Administrador' } = process.env;
       if (!email || !password) throw new Error('Defina ADMIN_EMAIL y ADMIN_PASSWORD');

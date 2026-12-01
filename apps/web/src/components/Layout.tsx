@@ -1,6 +1,10 @@
 import { type Modulo, ROL_ETIQUETA } from '@siga/shared';
 import {
   Boxes,
+  CalendarClock,
+  Coins,
+  HandCoins,
+  HardHat,
   ClipboardCheck,
   PackageMinus,
   PackageSearch,
@@ -50,6 +54,15 @@ const SECCIONES: { titulo: string; items: Item[] }[] = [
       { to: '/inventario', label: 'Inventario', icon: <PackageSearch />, modulo: 'inventario' },
       { to: '/calidad', label: 'Calidad', icon: <ClipboardCheck />, modulo: 'calidad' },
       { to: '/mermas', label: 'Mermas', icon: <PackageMinus />, modulo: 'mermas' },
+    ],
+  },
+  {
+    titulo: 'Personal',
+    items: [
+      { to: '/jornaleros', label: 'Jornaleros', icon: <HardHat />, modulo: 'jornaleros' },
+      { to: '/jornadas', label: 'Jornadas', icon: <CalendarClock />, modulo: 'jornadas' },
+      { to: '/pagos', label: 'Pagos', icon: <HandCoins />, modulo: 'pagos' },
+      { to: '/tarifas', label: 'Tarifas', icon: <Coins />, modulo: 'jornadas' },
     ],
   },
   {
