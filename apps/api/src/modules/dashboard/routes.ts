@@ -11,6 +11,9 @@ const ENTIDAD: Record<string, string> = {
   cosechas: 'cosecha',
   bodegas: 'bodega',
   lotes: 'lote',
+  inventario: 'lote',
+  mermas: 'merma del lote',
+  calidad: 'inspección del lote',
 };
 const ACCION: Record<string, string> = {
   crear: 'Registro de',
@@ -18,6 +21,11 @@ const ACCION: Record<string, string> = {
   activar: 'Activación de',
   desactivar: 'Desactivación de',
   cambiar_estado: 'Cambio de estado de',
+  salida: 'Salida de',
+  transferencia: 'Transferencia de',
+  ajuste: 'Ajuste de inventario de',
+  inspeccion: 'Registro de',
+  nivel_minimo: 'Nivel mínimo de',
 };
 
 /** Filtro común sobre la tabla `cosechas` (alias co). */

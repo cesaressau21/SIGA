@@ -19,6 +19,7 @@ export interface TestEnv {
     get: (url: string) => request.Test;
     post: (url: string, body?: object) => request.Test;
     patch: (url: string, body?: object) => request.Test;
+    put: (url: string, body?: object) => request.Test;
   };
   close: () => Promise<void>;
 }
@@ -51,6 +52,7 @@ export async function setup(): Promise<TestEnv> {
       get: (url: string) => auth(request(app).get(url)),
       post: (url: string, body: object = {}) => auth(request(app).post(url)).send(body),
       patch: (url: string, body: object = {}) => auth(request(app).patch(url)).send(body),
+      put: (url: string, body: object = {}) => auth(request(app).put(url)).send(body),
     };
   };
 

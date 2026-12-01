@@ -25,7 +25,7 @@ Listados paginados: `?page=1&pageSize=20` → `{data, total, page, pageSize}`.
 | GET | `/auth/me` | Usuario actual. |
 | POST | `/auth/password` | `{actual, nueva}`; cierra todas las sesiones. |
 
-## Módulos (fases 2-3)
+## Módulos (fases 2-4)
 
 | Método | Ruta | Permiso | Descripción |
 | --- | --- | --- | --- |
@@ -51,6 +51,19 @@ Listados paginados: `?page=1&pageSize=20` → `{data, total, page, pageSize}`.
 | GET | `/lotes/:id/trazabilidad` | lotes:ver | Lote + línea de tiempo |
 | GET | `/lotes/codigo/:codigo` | lotes:ver | Igual que el anterior, por código `LOT-AAAA-000000` (contenido del QR) |
 | PATCH | `/lotes/:id/estado` | lotes:editar | `{estado, motivo}` (estados manuales) |
+| GET | `/inventario/resumen?soloBajos` | inventario:ver | Existencia por bodega, cultivo y unidad contra el nivel mínimo |
+| GET | `/inventario/existencias?q&bodegaId&cultivoId` | inventario:ver | Existencia por lote y bodega |
+| GET | `/inventario/movimientos?tipo&loteId&bodegaId&desde&hasta` | inventario:ver | Historial de movimientos |
+| POST | `/inventario/salidas` | inventario:crear | `{loteId, bodegaId, cantidad, destino, motivo?, clientId?}` |
+| POST | `/inventario/transferencias` | inventario:crear | `{loteId, bodegaOrigenId, bodegaDestinoId, cantidad, motivo?, clientId?}` |
+| POST | `/inventario/ajustes` | inventario:eliminar (admin) | `{loteId, bodegaId, sentido, cantidad, motivo}`; `sentido` = `aumento` o `disminucion` |
+| PUT | `/inventario/minimos` | inventario:editar | `{bodegaId, cultivoId, unidad, cantidadMinima}` (`null` elimina) |
+| GET/POST | `/calidad` | calidad | Inspecciones (`loteId`, `resultado`, `desde`, `hasta`) / registrar |
+| GET/POST | `/mermas` | mermas | Historial con filtros / registrar (descuenta inventario) |
+| GET | `/mermas/resumen?agrupar=…` | mermas:ver | Pérdidas por `productor`, `cultivo`, `lote`, `bodega`, `periodo` o `motivo`, separadas por unidad |
+
+Errores de negocio de inventario: `409 EXISTENCIA_INSUFICIENTE` (incluye `details.disponible`) y
+`409 LOTE_NO_DISPONIBLE` (lote retenido, en revisión, distribuido o dado de baja según la operación).
 
 Los esquemas de validación de cada cuerpo están en
 [`packages/shared/src/esquemas.ts`](../packages/shared/src/esquemas.ts) y son los mismos que usa la web.

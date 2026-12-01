@@ -3,8 +3,8 @@
 Aplicación para digitalizar la administración de una asociación agrícola: productores, cosechas,
 lotes con código QR, inventarios por bodega, trazabilidad, mermas, jornaleros, pagos y reportes.
 
-> **Estado:** fases 1-3 operativas (ver [ROADMAP.md](ROADMAP.md)). Inventario completo, calidad,
-> mermas, personal, reportes y app móvil están planificados en las fases 4-7.
+> **Estado:** fases 1-4 operativas (ver [ROADMAP.md](ROADMAP.md)). Personal y pagos, reportes y
+> app móvil están planificados en las fases 5-7.
 
 ## Arquitectura
 

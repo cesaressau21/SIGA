@@ -203,6 +203,9 @@ export async function cambiarEstado(
 
 // ───────────── Trazabilidad ─────────────
 const fmt = (n: number) => Number(n.toFixed(3)).toLocaleString('es-MX');
+/** «120 cajas», «1 caja», «35 kg», «2 t». */
+const cant = (n: number, unidad: string) =>
+  `${fmt(n)} ${unidad === 'kg' ? 'kg' : unidad === 'ton' ? 't' : n === 1 ? unidad : `${unidad}s`}`;
 
 const TITULO_MOV: Record<TipoMovimiento, string> = {
   entrada: 'Entrada a bodega',
@@ -225,7 +228,7 @@ export async function trazabilidad(ctx: AppContext, lote: Lote): Promise<Trazabi
     tipo: 'cosecha',
     fecha: c.fecha,
     titulo: 'Cosecha',
-    descripcion: `${lote.cultivo.nombre} de ${lote.productor.nombre}: ${fmt(c.cantidad)} ${c.unidad} (cosecha ${lote.cosecha.codigo})${c.observaciones ? `. ${c.observaciones}` : ''}`,
+    descripcion: `${lote.cultivo.nombre} de ${lote.productor.nombre}: ${cant(c.cantidad, c.unidad)} (cosecha ${lote.cosecha.codigo})${c.observaciones ? `. ${c.observaciones}` : ''}`,
     usuario: c.usuario,
   });
 
@@ -237,7 +240,7 @@ export async function trazabilidad(ctx: AppContext, lote: Lote): Promise<Trazabi
     tipo: 'lote',
     fecha: lote.createdAt,
     titulo: 'Generación del lote y código QR',
-    descripcion: `Lote ${lote.codigo} con ${fmt(lote.cantidadInicial)} ${lote.unidad}`,
+    descripcion: `Lote ${lote.codigo} con ${cant(lote.cantidadInicial, lote.unidad)}`,
     usuario: creador[0]?.usuario ?? null,
   });
 
@@ -254,7 +257,7 @@ export async function trazabilidad(ctx: AppContext, lote: Lote): Promise<Trazabi
     [lote.id],
   );
   for (const m of movs) {
-    const partes = [`${fmt(m.cantidad)} ${lote.unidad}`];
+    const partes = [cant(m.cantidad, lote.unidad)];
     if (m.origen) partes.push(`desde ${m.origen}`);
     if (m.destino_b) partes.push(`hacia ${m.destino_b}`);
     if (m.destino) partes.push(`destino: ${m.destino}`);

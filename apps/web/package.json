@@ -12,6 +12,7 @@
   "dependencies": {
     "@siga/shared": "*",
     "@tanstack/react-query": "^5.108.0",
+    "jsqr": "^1.4.0",
     "lucide-react": "^1.75.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

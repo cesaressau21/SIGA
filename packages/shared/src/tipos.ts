@@ -154,3 +154,74 @@ export interface Dashboard {
   movimientosPorPeriodo: { periodo: string; entradas: number; salidas: number; mermas: number }[];
   actividadReciente: { fecha: string; accion: string; entidad: string; descripcion: string; usuario: string | null }[];
 }
+
+// ───────────── Fase 4 ─────────────
+export interface Existencia {
+  loteId: string;
+  loteCodigo: string;
+  estado: EstadoLote;
+  bodega: { id: string; nombre: string };
+  cultivo: CultivoRef;
+  productor: { id: string; nombre: string };
+  unidad: Unidad;
+  cantidad: number;
+  updatedAt: string;
+}
+
+export interface ResumenInventario {
+  bodega: { id: string; nombre: string };
+  cultivo: CultivoRef;
+  unidad: Unidad;
+  cantidad: number;
+  lotes: number;
+  minimo: number | null;
+  bajo: boolean;
+}
+
+export interface Movimiento {
+  id: number;
+  tipo: TipoMovimiento;
+  fecha: string;
+  cantidad: number;
+  unidad: Unidad;
+  lote: { id: string; codigo: string };
+  cultivo: string;
+  bodegaOrigen: { id: string; nombre: string } | null;
+  bodegaDestino: { id: string; nombre: string } | null;
+  destino: string | null;
+  motivo: string | null;
+  usuario: string;
+}
+
+export interface Revision {
+  id: string;
+  fecha: string;
+  resultado: 'aprobado' | 'aprobado_con_observaciones' | 'rechazado';
+  defectos: string[];
+  observaciones: string | null;
+  responsable: string;
+  lote: { id: string; codigo: string };
+  cultivo: string;
+}
+
+export interface Merma {
+  id: string;
+  fecha: string;
+  cantidad: number;
+  unidad: Unidad;
+  motivo: string;
+  observaciones: string | null;
+  responsable: string;
+  lote: { id: string; codigo: string };
+  bodega: { id: string; nombre: string };
+  cultivo: string;
+  productor: string;
+  createdAt: string;
+}
+
+export interface MermaResumen {
+  clave: string;
+  unidad: Unidad;
+  cantidad: number;
+  registros: number;
+}

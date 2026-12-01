@@ -8,7 +8,7 @@ import { Button, Card, ErrorMessage, Input, Modal, PageHeader, Select, Spinner, 
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { toNum, useSave, useZodForm } from '../lib/form';
-import { fmtCant, fmtFecha, fmtFechaHora } from '../lib/format';
+import { fmtCant, fmtFecha, fmtFechaHora, unidadEtiqueta } from '../lib/format';
 import { useBodegas } from '../lib/queries';
 
 function GenerarLoteModal({ cosecha, open, onClose }: { cosecha: CosechaDetalle; open: boolean; onClose: () => void }) {
@@ -52,7 +52,7 @@ function GenerarLoteModal({ cosecha, open, onClose }: { cosecha: CosechaDetalle;
           <option value="">Seleccione…</option>
           {bodegas.data?.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
         </Select>
-        <Input label={`Cantidad (${cosecha.unidad})`} required inputMode="decimal" value={form.values.cantidad} onChange={(e) => form.set('cantidad', e.target.value)} error={form.errors.cantidad} />
+        <Input label={`Cantidad (${unidadEtiqueta(cosecha.unidad)})`} required inputMode="decimal" value={form.values.cantidad} onChange={(e) => form.set('cantidad', e.target.value)} error={form.errors.cantidad} />
         <Input label="Ubicación dentro de la bodega" placeholder="Ej. Pasillo 2, rack B" value={form.values.ubicacion} onChange={(e) => form.set('ubicacion', e.target.value)} error={form.errors.ubicacion} />
         <ErrorMessage error={save.error} />
       </div>

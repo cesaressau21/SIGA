@@ -2,19 +2,19 @@
 
 Leyenda: ✅ terminado y verificado · 🟡 parcial · ⬜ pendiente
 
-## Estado actual (2026-11-18)
+## Estado actual (2026-11-30)
 
-**Fases 1, 2 y 3 terminadas.** La API, la base de datos y la web funcionan de punta a punta:
-inicio de sesión, permisos, productores, cultivos, bodegas, cosechas, generación de lotes con
-QR, trazabilidad por código y panel principal con datos reales. 28 pruebas automatizadas pasan
-(`npm test`) sobre PostgreSQL embebido (PGlite) con todas las migraciones.
+**Fases 1 a 4 terminadas.** Además de lo anterior, ya funcionan las salidas, transferencias y
+ajustes de inventario, los niveles mínimos con alertas, el control de calidad, las mermas con sus
+reportes y la lectura de QR con la cámara. 44 pruebas automatizadas pasan (`npm test`) sobre
+PostgreSQL embebido (PGlite) con todas las migraciones.
 
 **Pendiente de verificar:** el entorno Docker (`docker compose up`) no se ha podido probar en la
-máquina de desarrollo porque no tiene Docker instalado. Los Dockerfiles y `docker-compose.yml`
-están escritos; el build de producción de la API (`npm run build`) y su CLI sí se probaron.
+máquina de desarrollo porque no tiene Docker instalado. La lectura de QR con cámara se probó sólo
+a nivel de compilación: falta probarla con una cámara real (requiere HTTPS o localhost).
 
-**Siguiente paso:** Fase 4 — movimientos de inventario (salidas y transferencias), revisiones de
-calidad, mermas y lectura de QR con cámara. El esquema de BD ya existe (migración 002).
+**Siguiente paso:** Fase 5 — jornaleros, actividades y tarifas, jornadas y pagos. El esquema de BD
+ya existe (migración 003).
 
 ---
 
@@ -48,17 +48,19 @@ calidad, mermas y lectura de QR con cámara. El esquema de BD ya existe (migraci
 - ✅ Trazabilidad: consulta por código/URL del QR con línea de tiempo cronológica
 - ✅ Pruebas: autenticación, permisos, productores, cosechas, lotes (incluida concurrencia), trazabilidad, dashboard
 
-## Fase 4 — Gestión agrícola ⬜
+## Fase 4 — Gestión agrícola ✅
 
-- ⬜ Servicio de movimientos: salida (con destino), transferencia entre bodegas, ajuste con motivo (sólo admin)
-  - transacción + `UPDATE inventario … WHERE cantidad >= $n`, bloqueo en orden por bodega
-  - actualización automática de estado del lote (parcialmente distribuido / distribuido)
-- ⬜ Pantallas: existencias por bodega/lote, historial de movimientos, registrar salida/transferencia
-- ⬜ Niveles mínimos por bodega y cultivo + alertas de existencia baja
-- ⬜ Revisiones de calidad (resultado, defectos, observaciones) + historial por lote
-- ⬜ Mermas: registro que genera movimiento `merma` en la misma transacción; reportes por productor, cultivo, lote, bodega y periodo
-- ⬜ Lector de QR con cámara en la web (`BarcodeDetector` / biblioteca ligera)
-- ⬜ Pruebas: movimientos concurrentes sin existencias negativas, mermas, transferencias
+- ✅ Movimientos: salida (con destino), transferencia entre bodegas, ajuste con motivo (sólo administrador)
+  - transacción con bloqueo del lote + `UPDATE inventario … WHERE cantidad >= $n`: nunca hay existencias negativas
+  - estado automático del lote: parcialmente distribuido / distribuido
+  - idempotencia por `clientId` en todos los movimientos
+- ✅ Pantalla de inventario: resumen por bodega y cultivo, existencias por lote, historial de movimientos con filtros
+- ✅ Niveles mínimos por bodega, cultivo y unidad + alertas de existencia baja
+- ✅ Control de calidad: resultado, defectos, observaciones; «rechazado» retiene el lote y «aprobado» libera uno en revisión
+- ✅ Mermas: descuentan inventario con un movimiento `merma` en la misma transacción; reportes por productor, cultivo, lote, bodega, mes y motivo
+- ✅ Operaciones desde el detalle del lote (botones grandes) o buscando el lote por código/QR
+- 🟡 Lector de QR con cámara (detector nativo del navegador o jsQR): compila y se integra, **sin probar con cámara real**
+- ✅ Pruebas: salidas (incluidas concurrentes), transferencias, ajustes, mínimos, mermas, calidad, permisos
 
 ## Fase 5 — Gestión de trabajadores ⬜
 
@@ -96,4 +98,3 @@ calidad, mermas y lectura de QR con cámara. El esquema de BD ya existe (migraci
 ## Pendientes conocidos
 
 - La gráfica «Movimientos de inventario» muestra número de registros (no cantidades) porque las unidades no son convertibles entre sí.
-- La línea de tiempo usa la abreviatura de unidad en singular (p. ej. «120 caja»).

@@ -25,6 +25,9 @@ const ProductorDetallePage = page(() => import('./pages/ProductorDetalle'), 'Pro
 const ProductoresPage = page(() => import('./pages/Productores'), 'ProductoresPage');
 const TrazabilidadPage = page(() => import('./pages/Trazabilidad'), 'TrazabilidadPage');
 const UsuariosPage = page(() => import('./pages/Usuarios'), 'UsuariosPage');
+const InventarioPage = page(() => import('./pages/Inventario'), 'InventarioPage');
+const CalidadPage = page(() => import('./pages/Calidad'), 'CalidadPage');
+const MermasPage = page(() => import('./pages/Mermas'), 'MermasPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,6 +67,9 @@ function App() {
         <Route path="lotes/:id" element={<Permiso modulo="lotes"><LoteDetallePage /></Permiso>} />
         <Route path="trazabilidad" element={<Permiso modulo="lotes"><TrazabilidadPage /></Permiso>} />
         <Route path="trazabilidad/:codigo" element={<Permiso modulo="lotes"><TrazabilidadPage /></Permiso>} />
+        <Route path="inventario" element={<Permiso modulo="inventario"><InventarioPage /></Permiso>} />
+        <Route path="calidad" element={<Permiso modulo="calidad"><CalidadPage /></Permiso>} />
+        <Route path="mermas" element={<Permiso modulo="mermas"><MermasPage /></Permiso>} />
         <Route path="cultivos" element={<Permiso modulo="cultivos"><CultivosPage /></Permiso>} />
         <Route path="bodegas" element={<Permiso modulo="bodegas"><BodegasPage /></Permiso>} />
         <Route path="usuarios" element={<Permiso modulo="usuarios"><UsuariosPage /></Permiso>} />

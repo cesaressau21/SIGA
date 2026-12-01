@@ -1,9 +1,10 @@
 import { ESTADO_LOTE_ETIQUETA, ESTADOS_LOTE_MANUALES, type EstadoLote, loteEstadoSchema, type Trazabilidad } from '@siga/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Printer, RefreshCw } from 'lucide-react';
+import { ArrowRightLeft, ClipboardCheck, PackageMinus, Printer, RefreshCw, SlidersHorizontal, Truck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { type Operacion, OperacionLoteModal } from '../components/OperacionesLote';
 import { EstadoLoteBadge } from '../components/tablas';
 import { Timeline } from '../components/Timeline';
 import { Button, Card, ErrorMessage, Modal, PageHeader, Select, Spinner, Textarea, Volver } from '../components/ui';
@@ -75,6 +76,7 @@ export function LoteDetallePage() {
   const { id = '' } = useParams();
   const { can } = useAuth();
   const [estado, setEstado] = useState(false);
+  const [operacion, setOperacion] = useState<Operacion | null>(null);
   const q = useQuery({ queryKey: ['lotes', id, 'traza'], queryFn: () => api.get<Trazabilidad>(`/lotes/${id}/trazabilidad`) });
 
   if (q.isLoading) return <Spinner />;
@@ -95,6 +97,7 @@ export function LoteDetallePage() {
           </div>
         }
       />
+      <AccionesLote t={q.data} onOperacion={setOperacion} />
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6">
           <Card title="Código QR">
@@ -114,6 +117,48 @@ export function LoteDetallePage() {
         </Card>
       </div>
       <CambiarEstadoModal id={l.id} actual={l.estado} open={estado} onClose={() => setEstado(false)} />
+      <OperacionLoteModal lote={l} operacion={operacion} onClose={() => setOperacion(null)} />
     </>
+  );
+}
+
+/** Botones grandes con las operaciones permitidas para el rol y el estado del lote. */
+function AccionesLote({ t, onOperacion }: { t: Trazabilidad; onOperacion: (o: Operacion) => void }) {
+  const { can } = useAuth();
+  const l = t.lote;
+  const conExistencia = l.cantidadDisponible > 0;
+  const final = ['distribuido', 'dado_de_baja'].includes(l.estado);
+  const acciones: { op: Operacion; label: string; icon: React.ReactNode; visible: boolean; nota?: string }[] = [
+    {
+      op: 'salida', label: 'Registrar salida', icon: <Truck className="size-5" />,
+      visible: can('inventario', 'crear') && conExistencia && !final,
+      nota: ['retenido', 'en_revision'].includes(l.estado) ? 'Lote retenido o en revisión' : undefined,
+    },
+    { op: 'transferencia', label: 'Transferir', icon: <ArrowRightLeft className="size-5" />, visible: can('inventario', 'crear') && conExistencia && !final },
+    { op: 'merma', label: 'Registrar merma', icon: <PackageMinus className="size-5" />, visible: can('mermas', 'crear') && conExistencia && !final },
+    { op: 'calidad', label: 'Inspección de calidad', icon: <ClipboardCheck className="size-5" />, visible: can('calidad', 'crear') && !final },
+    { op: 'ajuste', label: 'Ajuste', icon: <SlidersHorizontal className="size-5" />, visible: can('inventario', 'eliminar') && l.estado !== 'dado_de_baja' },
+  ];
+  const visibles = acciones.filter((a) => a.visible);
+  if (!visibles.length) return null;
+  return (
+    <div className="no-print mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {visibles.map((a) => (
+        <button
+          key={a.op}
+          type="button"
+          disabled={!!a.nota}
+          title={a.nota}
+          onClick={() => onOperacion(a.op)}
+          className="flex min-h-16 items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left text-sm font-semibold shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <span className="rounded-lg bg-brand-50 p-2 text-brand-700">{a.icon}</span>
+          <span>
+            {a.label}
+            {a.nota && <span className="block text-xs font-normal text-muted">{a.nota}</span>}
+          </span>
+        </button>
+      ))}
+    </div>
   );
 }

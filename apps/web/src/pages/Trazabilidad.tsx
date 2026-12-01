@@ -1,25 +1,23 @@
 import type { Trazabilidad } from '@siga/shared';
 import { useQuery } from '@tanstack/react-query';
-import { QrCode, Search } from 'lucide-react';
+import { Camera, QrCode, Search } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { EscanerQR } from '../components/EscanerQR';
 import { EstadoLoteBadge } from '../components/tablas';
 import { Timeline } from '../components/Timeline';
 import { Button, Card, ErrorMessage, FilterInput, PageHeader, Spinner } from '../components/ui';
 import { api } from '../lib/api';
 import { LoteResumen } from './LoteDetalle';
+import { extraerCodigo } from '../lib/qr';
 
-/** Acepta el código del lote o la URL completa contenida en el QR. */
-export function extraerCodigo(texto: string): string | null {
-  const m = texto.trim().toUpperCase().match(/LOT-\d{4}-\d{6}/);
-  return m ? m[0] : null;
-}
 
 export function TrazabilidadPage() {
   const { codigo } = useParams();
   const navigate = useNavigate();
   const [texto, setTexto] = useState(codigo ?? '');
   const [invalido, setInvalido] = useState(false);
+  const [camara, setCamara] = useState(false);
   useEffect(() => setTexto(codigo ?? ''), [codigo]);
 
   const q = useQuery({
@@ -52,9 +50,24 @@ export function TrazabilidadPage() {
             />
           </div>
           <Button type="submit" className="h-12" icon={<Search className="size-4" />}>Consultar</Button>
+          <Button variant="secondary" className="h-12" icon={<Camera className="size-4" />} onClick={() => setCamara((v) => !v)}>
+            {camara ? 'Cerrar cámara' : 'Escanear con cámara'}
+          </Button>
         </form>
-        {invalido && <p className="mt-2 text-sm text-red-600">Escriba un código con el formato LOT-AAAA-000000.</p>}
-        <p className="mt-2 text-xs text-muted">Con un lector de códigos QR conectado a la computadora, escanee la etiqueta con el cursor en el campo.</p>
+        {camara && (
+          <div className="mx-auto mt-4 max-w-md">
+            <EscanerQR
+              onDetect={(valor) => {
+                setCamara(false);
+                const c = extraerCodigo(valor);
+                setInvalido(!c);
+                if (c) navigate(`/trazabilidad/${c}`);
+              }}
+            />
+          </div>
+        )}
+        {invalido && <p className="mt-2 text-sm text-red-600">El código no es válido. Debe tener el formato LOT-AAAA-000000.</p>}
+        <p className="mt-2 text-xs text-muted">También puede usar un lector de códigos conectado a la computadora: escanee con el cursor en el campo.</p>
       </Card>
 
       {codigo && (q.isLoading ? <Spinner /> : q.error ? <ErrorMessage error={q.error} /> : q.data && (

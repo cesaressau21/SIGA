@@ -27,6 +27,7 @@ Acciones: **V** ver · **C** crear · **E** editar · **D** eliminar/anular.
 Reglas adicionales:
 
 - Registrar una cosecha **con lotes** exige además `lotes:crear`.
+- Los **ajustes** de inventario requieren `inventario:eliminar` (sólo administrador); salidas y transferencias, `inventario:crear`.
 - Un administrador no puede desactivarse ni quitarse el rol a sí mismo.
 - Desactivar un usuario, cambiar su rol o su contraseña cierra todas sus sesiones al instante.
 - Cada petición autenticada verifica en la base de datos que la cuenta siga activa.

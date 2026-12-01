@@ -1,6 +1,9 @@
 import { type Modulo, ROL_ETIQUETA } from '@siga/shared';
 import {
   Boxes,
+  ClipboardCheck,
+  PackageMinus,
+  PackageSearch,
   ClipboardList,
   KeyRound,
   LayoutDashboard,
@@ -39,6 +42,14 @@ const SECCIONES: { titulo: string; items: Item[] }[] = [
       { to: '/cosechas', label: 'Cosechas', icon: <Tractor />, modulo: 'cosechas' },
       { to: '/lotes', label: 'Lotes', icon: <Boxes />, modulo: 'lotes' },
       { to: '/trazabilidad', label: 'Trazabilidad QR', icon: <QrCode />, modulo: 'lotes' },
+    ],
+  },
+  {
+    titulo: 'Almacén',
+    items: [
+      { to: '/inventario', label: 'Inventario', icon: <PackageSearch />, modulo: 'inventario' },
+      { to: '/calidad', label: 'Calidad', icon: <ClipboardCheck />, modulo: 'calidad' },
+      { to: '/mermas', label: 'Mermas', icon: <PackageMinus />, modulo: 'mermas' },
     ],
   },
   {

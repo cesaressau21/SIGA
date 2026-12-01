@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ESTADOS_LOTE_MANUALES, ROLES, UNIDADES } from './catalogos';
+import { ESTADOS_LOTE_MANUALES, MOTIVOS_MERMA, RESULTADOS_CALIDAD, ROLES, TIPOS_MOVIMIENTO, UNIDADES } from './catalogos';
 
 // ───────────── Utilidades ─────────────
 /** Texto opcional: cadena vacía se convierte en null (para limpiar el campo). */
@@ -220,3 +220,110 @@ export type CosechaInput = z.infer<typeof cosechaSchema>;
 export type CosechaEditarInput = z.infer<typeof cosechaEditarSchema>;
 export type LoteCrearInput = z.infer<typeof loteCrearSchema>;
 export type DashboardFiltro = z.infer<typeof dashboardFiltroSchema>;
+
+// ───────────── Inventario (fase 4) ─────────────
+const clientId = uuid.optional();
+
+export const salidaSchema = z.object({
+  clientId,
+  loteId: uuid,
+  bodegaId: uuid,
+  cantidad,
+  destino: texto(200, 'El destino'),
+  motivo: textoOpcional(500),
+});
+
+export const transferenciaSchema = z
+  .object({
+    clientId,
+    loteId: uuid,
+    bodegaOrigenId: uuid,
+    bodegaDestinoId: uuid,
+    cantidad,
+    motivo: textoOpcional(500),
+  })
+  .refine((d) => d.bodegaOrigenId !== d.bodegaDestinoId, {
+    message: 'La bodega de destino debe ser distinta a la de origen',
+    path: ['bodegaDestinoId'],
+  });
+
+/** Corrección de existencias (sólo administrador). Siempre exige motivo y queda auditada. */
+export const ajusteSchema = z.object({
+  clientId,
+  loteId: uuid,
+  bodegaId: uuid,
+  sentido: z.enum(['aumento', 'disminucion'], { error: 'Indique si el ajuste aumenta o disminuye' }),
+  cantidad,
+  motivo: texto(500, 'El motivo'),
+});
+
+export const nivelMinimoSchema = z.object({
+  bodegaId: uuid,
+  cultivoId: uuid,
+  unidad,
+  /** null elimina el nivel mínimo configurado. */
+  cantidadMinima: z.number().min(0, 'No puede ser negativo').max(99_999_999_999).nullable(),
+});
+
+export const existenciasFiltroSchema = paginacionSchema.extend({
+  q: z.string().trim().max(100).optional(),
+  bodegaId: uuid.optional(),
+  cultivoId: uuid.optional(),
+});
+
+export const movimientosFiltroSchema = paginacionSchema.extend({
+  tipo: z.enum(TIPOS_MOVIMIENTO).optional(),
+  loteId: uuid.optional(),
+  bodegaId: uuid.optional(),
+  desde: fechaISO.optional(),
+  hasta: fechaISO.optional(),
+});
+
+// ───────────── Calidad ─────────────
+export const revisionSchema = z.object({
+  clientId,
+  loteId: uuid,
+  resultado: z.enum(RESULTADOS_CALIDAD, { error: 'Seleccione el resultado' }),
+  defectos: z.array(z.string().trim().min(1).max(80)).max(20).default([]),
+  observaciones: textoOpcional(1000),
+});
+
+export const revisionesFiltroSchema = paginacionSchema.extend({
+  loteId: uuid.optional(),
+  resultado: z.enum(RESULTADOS_CALIDAD).optional(),
+  desde: fechaISO.optional(),
+  hasta: fechaISO.optional(),
+});
+
+// ───────────── Mermas ─────────────
+export const mermaSchema = z.object({
+  clientId,
+  loteId: uuid,
+  bodegaId: uuid,
+  cantidad,
+  motivo: z.enum(MOTIVOS_MERMA, { error: 'Seleccione el motivo' }),
+  fecha: fechaEvento,
+  observaciones: textoOpcional(1000),
+});
+
+export const mermasFiltroSchema = paginacionSchema.extend({
+  desde: fechaISO.optional(),
+  hasta: fechaISO.optional(),
+  motivo: z.enum(MOTIVOS_MERMA).optional(),
+  bodegaId: uuid.optional(),
+  cultivoId: uuid.optional(),
+  productorId: uuid.optional(),
+  loteId: uuid.optional(),
+});
+
+export const AGRUPACIONES_MERMA = ['productor', 'cultivo', 'lote', 'bodega', 'periodo', 'motivo'] as const;
+export const mermasResumenSchema = mermasFiltroSchema
+  .omit({ page: true, pageSize: true })
+  .extend({ agrupar: z.enum(AGRUPACIONES_MERMA).default('cultivo') });
+
+export type SalidaInput = z.infer<typeof salidaSchema>;
+export type TransferenciaInput = z.infer<typeof transferenciaSchema>;
+export type AjusteInput = z.infer<typeof ajusteSchema>;
+export type NivelMinimoInput = z.infer<typeof nivelMinimoSchema>;
+export type RevisionInput = z.infer<typeof revisionSchema>;
+export type MermaInput = z.infer<typeof mermaSchema>;

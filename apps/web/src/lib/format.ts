@@ -30,3 +30,7 @@ export function fmtPeriodo(p: string): string {
 }
 
 export { hoyISO } from '@siga/shared';
+
+/** Nombre de la unidad para etiquetas de campos: «kg», «cajas», «arpillas»… */
+export const unidadEtiqueta = (unidad: Unidad | string) =>
+  unidad === 'kg' ? 'kg' : (UNIDAD_ETIQUETA[unidad as Unidad] ?? unidad).toLowerCase();

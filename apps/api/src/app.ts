@@ -15,6 +15,9 @@ import { dashboardRoutes } from './modules/dashboard/routes';
 import { lotesRoutes } from './modules/lotes/routes';
 import { productoresRoutes } from './modules/productores/routes';
 import { usuariosRoutes } from './modules/usuarios/routes';
+import { calidadRoutes } from './modules/calidad/routes';
+import { inventarioRoutes } from './modules/inventario/routes';
+import { mermasRoutes } from './modules/mermas/routes';
 
 function auditoriaRoutes(ctx: AppContext): Router {
   const r = Router();
@@ -66,6 +69,9 @@ export function createApp(ctx: AppContext) {
   app.use('/api/bodegas', bodegasRoutes(ctx));
   app.use('/api/cosechas', cosechasRoutes(ctx));
   app.use('/api/lotes', lotesRoutes(ctx));
+  app.use('/api/inventario', inventarioRoutes(ctx));
+  app.use('/api/calidad', calidadRoutes(ctx));
+  app.use('/api/mermas', mermasRoutes(ctx));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

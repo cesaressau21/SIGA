@@ -72,3 +72,33 @@ export const MOTIVO_MERMA_ETIQUETA: Record<MotivoMerma, string> = {
   calidad: 'Descartado por calidad',
   otro: 'Otros',
 };
+
+export const RESULTADOS_CALIDAD = ['aprobado', 'aprobado_con_observaciones', 'rechazado'] as const;
+export type ResultadoCalidad = (typeof RESULTADOS_CALIDAD)[number];
+
+export const RESULTADO_CALIDAD_ETIQUETA: Record<ResultadoCalidad, string> = {
+  aprobado: 'Aprobado',
+  aprobado_con_observaciones: 'Aprobado con observaciones',
+  rechazado: 'Rechazado',
+};
+
+/** Defectos sugeridos en las inspecciones (se pueden escribir otros). */
+export const DEFECTOS_COMUNES = [
+  'Golpes o magulladuras',
+  'Sobremaduración',
+  'Inmadurez',
+  'Plaga o enfermedad',
+  'Hongos o pudrición',
+  'Tamaño fuera de norma',
+  'Color irregular',
+  'Daño mecánico',
+  'Humedad excesiva',
+] as const;
+
+export const TIPO_MOVIMIENTO_ETIQUETA: Record<TipoMovimiento, string> = {
+  entrada: 'Entrada',
+  salida: 'Salida',
+  transferencia: 'Transferencia',
+  merma: 'Merma',
+  ajuste: 'Ajuste',
+};
