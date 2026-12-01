@@ -80,6 +80,24 @@ Listados paginados: `?page=1&pageSize=20` → `{data, total, page, pageSize}`.
 
 Errores de personal: `409 SIN_TARIFA`, `409 TARIFA_SOLAPADA`, `409 JORNADA_NO_PENDIENTE`, `409 PAGO_ANULADO`.
 
+## Reportes (fase 6)
+
+| Método | Ruta | Permiso | Descripción |
+| --- | --- | --- | --- |
+| GET | `/reportes` | reportes:ver | Catálogo: id, título, grupo, filtros admitidos y columnas |
+| GET | `/reportes/:id?desde&hasta&cultivoId&productorId&bodegaId&jornaleroId&formato` | reportes:ver | `formato=json` (vista previa: 500 filas + `totalFilas`), `pdf` o `xlsx` (descarga completa, hasta 10,000 filas) |
+
+Identificadores: `cosechas`, `cosechas-productor`, `produccion-cultivo`, `inventario-bodega`,
+`movimientos`, `lotes`, `mermas`, `jornadas`, `pagos-pendientes`, `pagos`. Cada reporte ignora los
+filtros que no admite. Las exportaciones se registran en la bitácora (`accion = exportar`).
+
+## Sesiones
+
+`POST /auth/refresh` rota el token. Si el mismo token se presenta de nuevo dentro de 30 s de su
+rotación (por ejemplo, dos pestañas renovando a la vez), se acepta y se entrega otra sesión. Fuera de
+esa ventana, o si el token pertenece a una sesión cerrada, se trata como posible robo: se cierran
+todas las sesiones del usuario y se registra `refresh_reutilizado` en la bitácora.
+
 Errores de negocio de inventario: `409 EXISTENCIA_INSUFICIENTE` (incluye `details.disponible`) y
 `409 LOTE_NO_DISPONIBLE` (lote retenido, en revisión, distribuido o dado de baja según la operación).
 

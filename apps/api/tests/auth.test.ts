@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hashToken } from '../src/modules/auth/service';
 import { PASSWORD, setup, type TestEnv } from './helpers';
 
 let t: TestEnv;
@@ -56,11 +57,44 @@ describe('autenticación', () => {
     const rt2 = r1.body.refreshToken as string;
     expect(rt2).not.toBe(rt1);
 
-    // Reutilizar el token viejo invalida todas las sesiones, incluida la nueva.
+    // Reutilizar el token viejo (fuera de la ventana de gracia) invalida todas las sesiones, incluida la nueva.
+    await t.db.query("UPDATE sesiones SET revocada_en = now() - interval '5 minutes' WHERE token_hash = $1", [hashToken(rt1)]);
     const reuse = await request(t.app).post('/api/auth/refresh').set('x-client-type', 'mobile').send({ refreshToken: rt1 });
     expect(reuse.status).toBe(401);
     const r2 = await request(t.app).post('/api/auth/refresh').set('x-client-type', 'mobile').send({ refreshToken: rt2 });
     expect(r2.status).toBe(401);
+  });
+
+  it('tolera renovaciones simultáneas desde varias pestañas sin cerrar la sesión', async () => {
+    const login = await request(t.app)
+      .post('/api/auth/login')
+      .set('x-client-type', 'mobile')
+      .send({ email: 'consulta@test.local', password: PASSWORD });
+    const rt = login.body.refreshToken as string;
+    const rs = await Promise.all(
+      [1, 2, 3].map(() => request(t.app).post('/api/auth/refresh').set('x-client-type', 'mobile').send({ refreshToken: rt })),
+    );
+    expect(rs.map((r) => r.status)).toEqual([200, 200, 200]);
+    // Las sesiones resultantes siguen siendo válidas.
+    for (const r of rs) {
+      const again = await request(t.app).post('/api/auth/refresh').set('x-client-type', 'mobile').send({ refreshToken: r.body.refreshToken });
+      expect(again.status).toBe(200);
+    }
+    const { rows } = await t.db.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM auditoria a JOIN usuarios u ON u.id = a.usuario_id WHERE u.email = 'consulta@test.local' AND a.accion = 'refresh_reutilizado'",
+    );
+    expect(rows[0]!.n).toBe(0);
+  });
+
+  it('un token de una sesión cerrada no sirve para renovar', async () => {
+    const login = await request(t.app)
+      .post('/api/auth/login')
+      .set('x-client-type', 'mobile')
+      .send({ email: 'encargado@test.local', password: PASSWORD });
+    const rt = login.body.refreshToken as string;
+    await request(t.app).post('/api/auth/logout').send({ refreshToken: rt });
+    const r = await request(t.app).post('/api/auth/refresh').set('x-client-type', 'mobile').send({ refreshToken: rt });
+    expect(r.status).toBe(401);
   });
 
   it('bloquea la cuenta tras 5 intentos fallidos', async () => {

@@ -4,17 +4,18 @@ Leyenda: ✅ terminado y verificado · 🟡 parcial · ⬜ pendiente
 
 ## Estado actual (2026-11-30)
 
-**Fases 1 a 5 terminadas.** Funcionan productores, cosechas, lotes con QR, trazabilidad,
-inventario completo (salidas, transferencias, ajustes, mínimos), calidad, mermas y, desde la
-fase 5, jornaleros, actividades con tarifas versionadas, jornadas con cálculo de importe y pagos
-(sin pagos duplicados, con anulación). 59 pruebas automatizadas pasan (`npm test`) sobre
-PostgreSQL embebido (PGlite) con todas las migraciones.
+**Fases 1 a 6 terminadas.** Funcionan productores, cosechas, lotes con QR, trazabilidad,
+inventario completo (salidas, transferencias, ajustes, mínimos), calidad, mermas, jornaleros,
+tarifas versionadas, jornadas, pagos y, desde la fase 6, 10 reportes con filtros y exportación a
+PDF y Excel. 71 pruebas automatizadas pasan (`npm test`) sobre PostgreSQL embebido (PGlite) con
+todas las migraciones.
 
 **Pendiente de verificar:** el entorno Docker (`docker compose up`) no se ha podido probar en la
 máquina de desarrollo porque no tiene Docker instalado. La lectura de QR con cámara se probó sólo
 a nivel de compilación: falta probarla con una cámara real (requiere HTTPS o localhost).
 
-**Siguiente paso:** Fase 6 — reportes con filtros y exportación a PDF y Excel.
+**Siguiente paso:** Fase 7 — aplicación móvil con Expo (registro de cosechas y jornadas,
+escaneo QR, trabajo sin conexión y sincronización).
 
 ---
 
@@ -71,10 +72,15 @@ a nivel de compilación: falta probarla con una cámara real (requiere HTTPS o l
 - ✅ Migración 005: motivo de anulación de jornadas, una sola tarifa abierta por actividad y cultivo
 - ✅ Pruebas: cálculo de importes, versionado de tarifas, pagos simultáneos, pagos cruzados, anulaciones, permisos
 
-## Fase 6 — Reportes ⬜
+## Fase 6 — Reportes ✅
 
-- ⬜ Reportes: cosechas por fecha/productor, producción por cultivo, inventario por bodega, entradas/salidas, historial de lotes, mermas, jornadas, pagos pendientes/realizados
-- ⬜ Exportación PDF (`pdfkit`) y Excel (`exceljs`) generada en el servidor
+- ✅ 10 reportes: cosechas por fecha, cosechas por productor, producción por cultivo, inventario por bodega, entradas y salidas, historial de lotes, mermas y pérdidas, jornadas laborales, pagos pendientes y pagos realizados
+- ✅ Filtros por periodo, cultivo, productor, bodega y jornalero (cada reporte muestra sólo los que aplican); consultas parametrizadas
+- ✅ Totales calculados en el servidor y separados por unidad de medida (no se suman kg con cajas)
+- ✅ Vista previa en pantalla (500 filas) y exportación completa (hasta 10,000 filas) a PDF (`pdfkit` 0.20) y Excel (`exceljs`), con encabezado, filtros aplicados, autor, fecha y numeración de páginas
+- ✅ Cada exportación queda registrada en la bitácora
+- ✅ Corrección de seguridad/usabilidad encontrada al probar: renovar la sesión desde dos pestañas a la vez se confundía con robo de token y cerraba todas las sesiones. Ahora una renovación repetida dentro de 30 s de una rotación normal se acepta; fuera de esa ventana sigue tratándose como robo (migración 006)
+- ✅ Pruebas: catálogo, permisos, filtros, totales, PDF y Excel válidos para los 10 reportes, renovaciones simultáneas
 
 ## Fase 7 — Aplicación móvil ⬜
 

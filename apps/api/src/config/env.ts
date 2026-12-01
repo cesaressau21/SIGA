@@ -22,6 +22,8 @@ const schema = z
     CORS_ORIGINS: z.string().default('http://localhost:5173'),
     BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+    /** Zona horaria para fechas y horas en reportes exportados. */
+    APP_TIMEZONE: z.string().default('America/Mexico_City'),
   })
   .refine((e) => e.NODE_ENV !== 'production' || !!e.DATABASE_URL, {
     message: 'DATABASE_URL es obligatorio en producción',

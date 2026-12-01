@@ -33,6 +33,7 @@ const JornaleroDetallePage = page(() => import('./pages/JornaleroDetalle'), 'Jor
 const JornadasPage = page(() => import('./pages/Jornadas'), 'JornadasPage');
 const PagosPage = page(() => import('./pages/Pagos'), 'PagosPage');
 const TarifasPage = page(() => import('./pages/Tarifas'), 'TarifasPage');
+const ReportesPage = page(() => import('./pages/Reportes'), 'ReportesPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -80,6 +81,7 @@ function App() {
         <Route path="jornadas" element={<Permiso modulo="jornadas"><JornadasPage /></Permiso>} />
         <Route path="pagos" element={<Permiso modulo="pagos"><PagosPage /></Permiso>} />
         <Route path="tarifas" element={<Permiso modulo="jornadas"><TarifasPage /></Permiso>} />
+        <Route path="reportes" element={<Permiso modulo="reportes"><ReportesPage /></Permiso>} />
         <Route path="cultivos" element={<Permiso modulo="cultivos"><CultivosPage /></Permiso>} />
         <Route path="bodegas" element={<Permiso modulo="bodegas"><BodegasPage /></Permiso>} />
         <Route path="usuarios" element={<Permiso modulo="usuarios"><UsuariosPage /></Permiso>} />

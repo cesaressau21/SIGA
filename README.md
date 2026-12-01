@@ -3,8 +3,8 @@
 Aplicación para digitalizar la administración de una asociación agrícola: productores, cosechas,
 lotes con código QR, inventarios por bodega, trazabilidad, mermas, jornaleros, pagos y reportes.
 
-> **Estado:** fases 1-5 operativas (ver [ROADMAP.md](ROADMAP.md)). Reportes con exportación y la
-> app móvil están planificados en las fases 6-7.
+> **Estado:** fases 1-6 operativas (ver [ROADMAP.md](ROADMAP.md)). La app móvil con trabajo sin
+> conexión está planificada en la fase 7.
 
 ## Arquitectura
 
@@ -66,6 +66,7 @@ docker compose exec -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... api node dist/cli.j
 | `CORS_ORIGINS` | Orígenes permitidos, separados por coma |
 | `BCRYPT_ROUNDS` | Coste del hash de contraseñas (12) |
 | `TRUST_PROXY` | Número de proxies delante de la API (1 detrás de nginx) |
+| `APP_TIMEZONE` | Zona horaria de fechas y horas en reportes exportados (`America/Mexico_City`) |
 | `DEMO_PASSWORD` | Contraseña de usuarios demo (sólo desarrollo) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NOMBRE` | Para `create-admin` |
 

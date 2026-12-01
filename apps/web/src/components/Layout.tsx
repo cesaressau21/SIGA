@@ -2,6 +2,7 @@ import { type Modulo, ROL_ETIQUETA } from '@siga/shared';
 import {
   Boxes,
   CalendarClock,
+  FileBarChart,
   Coins,
   HandCoins,
   HardHat,
@@ -37,7 +38,10 @@ interface Item {
 const SECCIONES: { titulo: string; items: Item[] }[] = [
   {
     titulo: 'General',
-    items: [{ to: '/', label: 'Panel principal', icon: <LayoutDashboard />, modulo: 'dashboard' }],
+    items: [
+      { to: '/', label: 'Panel principal', icon: <LayoutDashboard />, modulo: 'dashboard' },
+      { to: '/reportes', label: 'Reportes', icon: <FileBarChart />, modulo: 'reportes' },
+    ],
   },
   {
     titulo: 'Producción',

@@ -89,3 +89,33 @@ export const api = {
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
 };
+
+/**
+ * Descarga un archivo generado por la API (PDF, Excel) con la sesión actual
+ * y lo guarda con el nombre que indica el servidor.
+ */
+export async function descargar(path: string, params?: Params, intento = true): Promise<void> {
+  let r: Response;
+  try {
+    r = await fetch(`${BASE}${path}${qs(params)}`, {
+      credentials: 'include',
+      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    });
+  } catch {
+    throw new ApiError(0, 'SIN_CONEXION', 'No hay conexión con el servidor. Revise su internet.');
+  }
+  if (r.status === 401 && intento) {
+    if (await refreshSession()) return descargar(path, params, false);
+    onSessionLost?.();
+  }
+  if (!r.ok) throw await toError(r);
+  const nombre = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? 'reporte';
+  const url = URL.createObjectURL(await r.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

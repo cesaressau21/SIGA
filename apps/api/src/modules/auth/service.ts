@@ -25,14 +25,29 @@ interface Meta {
   userAgent?: string | null;
 }
 
-async function crearSesion(ctx: AppContext, q: Queryable, usuarioId: string, meta: Meta): Promise<string> {
+/**
+ * Segundos durante los cuales un token recién rotado todavía se acepta. Cubre renovaciones
+ * simultáneas legítimas (varias pestañas abiertas, recargas). Fuera de esta ventana, volver a
+ * presentar un token rotado se trata como posible robo.
+ */
+export const GRACIA_ROTACION_SEG = 30;
+
+async function crearSesion(ctx: AppContext, q: Queryable, usuarioId: string, meta: Meta) {
   const token = randomBytes(48).toString('base64url');
-  await q.query(
+  const { rows } = await q.query<{ id: string }>(
     `INSERT INTO sesiones (usuario_id, token_hash, expira_en, user_agent, ip)
-     VALUES ($1, $2, now() + make_interval(days => $3), $4, $5)`,
+     VALUES ($1, $2, now() + make_interval(days => $3), $4, $5) RETURNING id`,
     [usuarioId, hashToken(token), ctx.env.REFRESH_TOKEN_TTL_DAYS, meta.userAgent?.slice(0, 300) ?? null, meta.ip ?? null],
   );
-  return token;
+  return { token, id: rows[0]!.id };
+}
+
+/** Revoca todas las sesiones activas de un usuario (cambio de credenciales, desactivación, robo). */
+export async function revocarSesiones(q: Queryable, usuarioId: string, motivo: 'credenciales' | 'reutilizacion') {
+  await q.query(
+    'UPDATE sesiones SET revocada_en = now(), motivo_revocacion = $2 WHERE usuario_id = $1 AND revocada_en IS NULL',
+    [usuarioId, motivo],
+  );
 }
 
 export interface Tokens {
@@ -85,7 +100,7 @@ export async function login(ctx: AppContext, email: string, password: string, me
         WHERE id = $1 RETURNING ${USUARIO_COLUMNAS}`,
       [u.id],
     );
-    const refreshToken = await crearSesion(ctx, tx, u.id, meta);
+    const { token: refreshToken } = await crearSesion(ctx, tx, u.id, meta);
     await auditar(tx, { usuarioId: u.id, accion: 'login', entidad: 'usuarios', entidadId: u.id, ip: meta.ip });
     return {
       accessToken: signAccessToken(ctx, u),
@@ -95,23 +110,33 @@ export async function login(ctx: AppContext, email: string, password: string, me
   });
 }
 
-/** Rotación de token de refresco con detección de reutilización. */
+/**
+ * Rotación de token de refresco con detección de reutilización.
+ * - Token vigente: se revoca (motivo «rotacion») y se entrega uno nuevo.
+ * - Token rotado hace menos de GRACIA_ROTACION_SEG cuya sucesora sigue activa: renovación
+ *   simultánea legítima (otra pestaña); se entrega una sesión nueva sin cerrar las demás.
+ * - Cualquier otro token revocado: posible robo; se cierran todas las sesiones del usuario.
+ */
 export async function refresh(ctx: AppContext, token: string, meta: Meta): Promise<Tokens> {
   // La revocación por reutilización debe confirmarse (COMMIT) antes de rechazar la solicitud,
   // por eso la transacción devuelve 'reutilizado' en lugar de lanzar el error dentro de ella.
   const result = await ctx.db.transaction(async (tx): Promise<Tokens | 'reutilizado'> => {
-    const { rows } = await tx.query<{ id: string; usuario_id: string; revocada: boolean; expirada: boolean }>(
-      `SELECT id, usuario_id, revocada_en IS NOT NULL AS revocada, expira_en <= now() AS expirada
-         FROM sesiones WHERE token_hash = $1 FOR UPDATE`,
-      [hashToken(token)],
+    const { rows } = await tx.query<{
+      id: string; usuario_id: string; revocada: boolean; expirada: boolean; en_gracia: boolean;
+    }>(
+      `SELECT s.id, s.usuario_id, s.revocada_en IS NOT NULL AS revocada, s.expira_en <= now() AS expirada,
+              (s.motivo_revocacion = 'rotacion'
+                 AND s.revocada_en > now() - make_interval(secs => $2)
+                 AND EXISTS (SELECT 1 FROM sesiones n WHERE n.id = s.reemplazada_por
+                               AND (n.revocada_en IS NULL OR n.motivo_revocacion = 'rotacion'))) AS en_gracia
+         FROM sesiones s WHERE s.token_hash = $1 FOR UPDATE`,
+      [hashToken(token), GRACIA_ROTACION_SEG],
     );
     const s = rows[0];
     if (!s) throw unauthorized('Sesión no válida');
-    if (s.revocada) {
-      // Un token ya usado volvió a presentarse: posible robo. Se cierran todas las sesiones.
-      await tx.query('UPDATE sesiones SET revocada_en = now() WHERE usuario_id = $1 AND revocada_en IS NULL', [
-        s.usuario_id,
-      ]);
+    if (s.revocada && !s.en_gracia) {
+      // Un token ya usado volvió a presentarse fuera de la ventana de gracia: posible robo.
+      await revocarSesiones(tx, s.usuario_id, 'reutilizacion');
       await auditar(tx, { usuarioId: s.usuario_id, accion: 'refresh_reutilizado', entidad: 'sesiones', ip: meta.ip });
       return 'reutilizado';
     }
@@ -123,18 +148,24 @@ export async function refresh(ctx: AppContext, token: string, meta: Meta): Promi
     );
     const u = us[0];
     if (!u) throw unauthorized('La cuenta no está activa');
-    await tx.query('UPDATE sesiones SET revocada_en = now() WHERE id = $1', [s.id]);
-    const refreshToken = await crearSesion(ctx, tx, u.id, meta);
-    return { accessToken: signAccessToken(ctx, u), refreshToken, usuario: camel<Usuario>(u) };
+    const nueva = await crearSesion(ctx, tx, u.id, meta);
+    if (!s.revocada) {
+      await tx.query(
+        "UPDATE sesiones SET revocada_en = now(), motivo_revocacion = 'rotacion', reemplazada_por = $2 WHERE id = $1",
+        [s.id, nueva.id],
+      );
+    }
+    return { accessToken: signAccessToken(ctx, u), refreshToken: nueva.token, usuario: camel<Usuario>(u) };
   });
   if (result === 'reutilizado') throw unauthorized('Sesión no válida');
   return result;
 }
 
 export async function logout(ctx: AppContext, token: string): Promise<void> {
-  await ctx.db.query('UPDATE sesiones SET revocada_en = now() WHERE token_hash = $1 AND revocada_en IS NULL', [
-    hashToken(token),
-  ]);
+  await ctx.db.query(
+    "UPDATE sesiones SET revocada_en = now(), motivo_revocacion = 'logout' WHERE token_hash = $1 AND revocada_en IS NULL",
+    [hashToken(token)],
+  );
 }
 
 export async function obtenerUsuario(ctx: AppContext, id: string): Promise<Usuario> {
@@ -153,7 +184,7 @@ export async function cambiarPassword(ctx: AppContext, usuarioId: string, actual
   const hash = await hashPassword(ctx, nueva);
   await ctx.db.transaction(async (tx) => {
     await tx.query('UPDATE usuarios SET password_hash = $2 WHERE id = $1', [usuarioId, hash]);
-    await tx.query('UPDATE sesiones SET revocada_en = now() WHERE usuario_id = $1 AND revocada_en IS NULL', [usuarioId]);
+    await revocarSesiones(tx, usuarioId, 'credenciales');
     await auditar(tx, { usuarioId, accion: 'cambio_password', entidad: 'usuarios', entidadId: usuarioId, ip });
   });
 }

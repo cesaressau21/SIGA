@@ -323,3 +323,33 @@ export interface Pago {
 export interface PagoDetalle extends Pago {
   detalle: Jornada[];
 }
+
+// ───────────── Fase 6 ─────────────
+export type TipoColumna = 'texto' | 'numero' | 'dinero' | 'fecha' | 'fechahora';
+
+export interface ColumnaReporte {
+  clave: string;
+  titulo: string;
+  tipo: TipoColumna;
+  /** Ancho relativo para PDF y Excel (1 = normal). */
+  ancho?: number;
+}
+
+export interface ReporteInfo {
+  id: string;
+  titulo: string;
+  descripcion: string;
+  grupo: 'Producción' | 'Inventario' | 'Personal';
+  filtros: ('desde' | 'hasta' | 'cultivoId' | 'productorId' | 'bodegaId' | 'jornaleroId')[];
+  columnas: ColumnaReporte[];
+}
+
+export interface ReporteResultado {
+  reporte: ReporteInfo;
+  filas: Record<string, string | number | null>[];
+  totales: string[];
+  /** Descripción legible de los filtros aplicados. */
+  filtros: string[];
+  truncado: boolean;
+  generado: string;
+}

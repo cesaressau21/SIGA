@@ -22,6 +22,7 @@ import { jornadasRoutes } from './modules/personal/jornadas';
 import { jornalerosRoutes } from './modules/personal/jornaleros';
 import { pagosRoutes } from './modules/personal/pagos';
 import { actividadesRoutes, tarifasRoutes } from './modules/personal/tarifas';
+import { reportesRoutes } from './modules/reportes/routes';
 
 function auditoriaRoutes(ctx: AppContext): Router {
   const r = Router();
@@ -81,6 +82,7 @@ export function createApp(ctx: AppContext) {
   app.use('/api/tarifas', tarifasRoutes(ctx));
   app.use('/api/jornadas', jornadasRoutes(ctx));
   app.use('/api/pagos', pagosRoutes(ctx));
+  app.use('/api/reportes', reportesRoutes(ctx));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

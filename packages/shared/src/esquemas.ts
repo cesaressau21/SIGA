@@ -445,3 +445,23 @@ export type ActividadInput = z.infer<typeof actividadSchema>;
 export type TarifaInput = z.infer<typeof tarifaSchema>;
 export type JornadaInput = z.infer<typeof jornadaSchema>;
 export type PagoInput = z.infer<typeof pagoSchema>;
+
+// ───────────── Reportes (fase 6) ─────────────
+export const FILTROS_REPORTE = ['desde', 'hasta', 'cultivoId', 'productorId', 'bodegaId', 'jornaleroId'] as const;
+export type FiltroReporte = (typeof FILTROS_REPORTE)[number];
+
+export const reporteFiltroSchema = z
+  .object({
+    desde: fechaISO.optional(),
+    hasta: fechaISO.optional(),
+    cultivoId: uuid.optional(),
+    productorId: uuid.optional(),
+    bodegaId: uuid.optional(),
+    jornaleroId: uuid.optional(),
+    formato: z.enum(['json', 'pdf', 'xlsx']).default('json'),
+  })
+  .refine((f) => !f.desde || !f.hasta || f.desde <= f.hasta, {
+    message: 'La fecha inicial no puede ser posterior a la final',
+    path: ['hasta'],
+  });
+export type ReporteFiltros = z.infer<typeof reporteFiltroSchema>;

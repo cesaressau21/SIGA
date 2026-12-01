@@ -19,6 +19,7 @@ const ENTIDAD: Record<string, string> = {
   pagos: 'pago',
   tarifas: 'tarifa',
   actividades: 'actividad',
+  reportes: 'reporte',
 };
 const ACCION: Record<string, string> = {
   crear: 'Registro de',
@@ -32,6 +33,7 @@ const ACCION: Record<string, string> = {
   inspeccion: 'Registro de',
   nivel_minimo: 'Nivel mínimo de',
   anular: 'Anulación de',
+  exportar: 'Exportación de',
 };
 
 /** Filtro común sobre la tabla `cosechas` (alias co). */

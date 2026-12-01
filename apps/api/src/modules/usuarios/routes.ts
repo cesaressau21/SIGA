@@ -5,7 +5,7 @@ import { type AppContext, auditar, buildUpdate, camel } from '../../lib/context'
 import { badRequest, notFound } from '../../lib/errors';
 import { can, requireAuth } from '../../middleware/auth';
 import { body, idParam, query } from '../../middleware/validate';
-import { hashPassword, USUARIO_COLUMNAS } from '../auth/service';
+import { hashPassword, revocarSesiones, USUARIO_COLUMNAS } from '../auth/service';
 
 export function usuariosRoutes(ctx: AppContext): Router {
   const r = Router();
@@ -80,7 +80,7 @@ export function usuariosRoutes(ctx: AppContext): Router {
       if (!rows[0]) throw notFound('Usuario');
       // Al desactivar o cambiar contraseña/rol se cierran sus sesiones.
       if (d.activo === false || d.password || d.rol) {
-        await tx.query('UPDATE sesiones SET revocada_en = now() WHERE usuario_id = $1 AND revocada_en IS NULL', [id]);
+        await revocarSesiones(tx, id, 'credenciales');
       }
       const { password: _p, ...detalle } = d;
       await auditar(tx, {
